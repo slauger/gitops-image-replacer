@@ -39,11 +39,21 @@ IMAGE_NAME_END = r"(?![\w/-]|\.\w)"
 IMAGE_PATTERN = r"(?P<name>[\w.\-]+(?::\d+(?=/))?(?:/[\w.\-]+)*)" + TAG_DIGEST_PATTERN
 
 
+OCI_SCHEME = "oci://"
+
+
+def strip_scheme(image: str) -> str:
+    """
+    Remove the oci:// scheme of a Helm chart reference, files keep their own prefix.
+    """
+    return image[len(OCI_SCHEME) :] if image.startswith(OCI_SCHEME) else image
+
+
 def parse_image_name(image: str) -> str | None:
     """
     Return the image name without tag and digest, or None if the image url is not valid.
     """
-    result = re.fullmatch(IMAGE_PATTERN, image)
+    result = re.fullmatch(IMAGE_PATTERN, strip_scheme(image))
     if not result:
         return None
 
@@ -55,7 +65,7 @@ def replace_image(content: str, image_name: str, image: str) -> str:
     Replace every reference to image_name (with any tag and digest) by image.
     """
     pattern = re.escape(image_name) + IMAGE_NAME_END + TAG_DIGEST_PATTERN
-    return re.sub(pattern, image, content)
+    return re.sub(pattern, strip_scheme(image), content)
 
 
 def make_session() -> requests.Session:

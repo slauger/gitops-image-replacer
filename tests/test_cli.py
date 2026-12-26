@@ -238,3 +238,16 @@ def test_verbose_prints_contents(
     out = capsys.readouterr().out
     assert "#### BEGIN OF SOURCE FILE apps/deployment.yaml ####" in out
     assert "#### BEGIN OF DESIRED FILE apps/deployment.yaml ####" in out
+
+
+def test_helm_chart_reference_with_oci_scheme(
+    github: FakeGitHub, write_config: WriteConfig, run: Run
+) -> None:
+    github.add_file(
+        "org/deploy", "main", "apps/deployment.yaml", "chart: oci://ghcr.io/org/chart:1.1.0\n"
+    )
+
+    assert run("--config", write_config([ENTRY]), "--apply", "oci://ghcr.io/org/chart:1.2.0") == 0
+
+    assert github.puts[0]["decoded"] == "chart: oci://ghcr.io/org/chart:1.2.0\n"
+    assert github.puts[0]["message"] == "fix: update image to oci://ghcr.io/org/chart:1.2.0"

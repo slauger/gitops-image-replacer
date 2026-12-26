@@ -26,6 +26,7 @@ OTHER_DIGEST = "sha256:" + "b" * 64
         (f"ghcr.io/org/app:1.0@{DIGEST}", "ghcr.io/org/app"),
         (f"ghcr.io/org/app@{DIGEST}", "ghcr.io/org/app"),
         ("ghcr.io/org/my_app.v2:feature-x_1", "ghcr.io/org/my_app.v2"),
+        ("oci://ghcr.io/org/chart:1.2.0", "ghcr.io/org/chart"),
     ],
 )
 def test_parse_image_name(image: str, name: str) -> None:
@@ -45,6 +46,8 @@ def test_parse_image_name(image: str, name: str) -> None:
         "foo/bar:1:2",
         "foo/bar@sha256:abc",
         "foo/bar:1.0\n",
+        "oci://",
+        "https://ghcr.io/org/app:1.0",
     ],
 )
 def test_parse_image_name_rejects_invalid_references(image: str) -> None:
@@ -137,3 +140,19 @@ def test_registry_port_is_not_mistaken_for_a_tag() -> None:
     assert replace_image(content, "localhost:5000/app", "localhost:5000/app:2.0.0") == (
         "image: localhost:5000/app:2.0.0\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("chart: oci://ghcr.io/org/chart:1.1.0", "chart: oci://ghcr.io/org/chart:1.2.0"),
+        ("chart: ghcr.io/org/chart:1.1.0", "chart: ghcr.io/org/chart:1.2.0"),
+        ("repoURL: oci://ghcr.io/org", "repoURL: oci://ghcr.io/org"),
+    ],
+)
+def test_oci_scheme_of_the_argument_is_not_written(line: str, expected: str) -> None:
+    image = "oci://ghcr.io/org/chart:1.2.0"
+    name = parse_image_name(image)
+    assert name is not None
+
+    assert replace_image(line, name, image) == expected
