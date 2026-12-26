@@ -31,6 +31,10 @@ from yaml.loader import SafeLoader
 DEFAULT_CONFIG = "gitops-image-replacer.json"
 TAG_DIGEST_PATTERN = r"(:(?P<tag>[\w.\-_]{1,127})|)?(@(?P<digest>sha256:[a-f0-9]{64}))?"
 
+# The image name must end here: no further name characters or path segments may follow,
+# otherwise "org/app" would also match "org/app-sidecar" or "org/app/sub".
+IMAGE_NAME_END = r"(?![\w/-]|\.\w)"
+
 IMAGE_PATTERN = (
     r"(?P<repository>[\w.\-_]+((?::\d+|)(?=/[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+))|)"
     r"(?:/|)"
@@ -54,7 +58,7 @@ def replace_image(content: str, image_name: str, image: str) -> str:
     """
     Replace every reference to image_name (with any tag and digest) by image.
     """
-    pattern = re.escape(image_name) + TAG_DIGEST_PATTERN
+    pattern = re.escape(image_name) + IMAGE_NAME_END + TAG_DIGEST_PATTERN
     return re.sub(pattern, image, content)
 
 
