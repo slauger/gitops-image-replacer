@@ -325,11 +325,26 @@ gitops-image-replacer --apply \
   registry.example.com/myapp:v2.0.0@sha256:4bcff63911fcb4448bd4fdacec207030997caf25e9bea4045fa6c8c44de311d1
 ```
 
+## Development
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+
+ruff check src/ tests/
+black --check src/ tests/
+mypy src/ tests/
+pytest --cov=gitops_image_replacer --cov-report=term-missing
+```
+
+The tests run against an in-memory stand-in for the GitHub contents API, no token or network access is needed.
+
 ## Contributing
 
 Contributions are welcome! Please ensure:
-- Code follows existing style and patterns
-- Changes are tested with both dry-run and apply modes
+- Code passes `ruff`, `black` and `mypy`
+- Changes are covered by tests
 - Documentation is updated for new features
 
 ## License
