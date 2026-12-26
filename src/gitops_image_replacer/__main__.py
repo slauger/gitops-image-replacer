@@ -35,23 +35,19 @@ TAG_DIGEST_PATTERN = r"(:(?P<tag>[\w.\-_]{1,127})|)?(@(?P<digest>sha256:[a-f0-9]
 # otherwise "org/app" would also match "org/app-sidecar" or "org/app/sub".
 IMAGE_NAME_END = r"(?![\w/-]|\.\w)"
 
-IMAGE_PATTERN = (
-    r"(?P<repository>[\w.\-_]+((?::\d+|)(?=/[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+))|)"
-    r"(?:/|)"
-    r"(?P<image>[a-zA-Z0-9.\-_]+(?:/[a-zA-Z0-9.\-_]+|))"
-) + TAG_DIGEST_PATTERN
+# registry (optionally with port) and any number of path segments, then tag and digest
+IMAGE_PATTERN = r"(?P<name>[\w.\-]+(?::\d+(?=/))?(?:/[\w.\-]+)*)" + TAG_DIGEST_PATTERN
 
 
 def parse_image_name(image: str) -> str | None:
     """
     Return the image name without tag and digest, or None if the image url is not valid.
     """
-    result = re.search(IMAGE_PATTERN, image)
+    result = re.fullmatch(IMAGE_PATTERN, image)
     if not result:
         return None
 
-    repository_part = result.group("repository") or ""
-    return (repository_part + "/" if repository_part else "") + result.group("image")
+    return result.group("name")
 
 
 def replace_image(content: str, image_name: str, image: str) -> str:
