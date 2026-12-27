@@ -41,7 +41,7 @@ class FakeGitHub:
     def get(self, url: str, **kwargs: Any) -> FakeResponse:
         self.gets.append(url)
         location, _, query = url.partition("?ref=")
-        repository, _, path = location[len(f"{API}/repos/") :].partition("/contents/")
+        repository, _, path = location.removeprefix(f"{API}/repos/").partition("/contents/")
         if repository in self.get_status:
             return FakeResponse(self.get_status[repository], {"message": "failed"})
         content = self.files.get((repository, query, path))
